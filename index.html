@@ -208,7 +208,7 @@ function runClock(){
   S.left=Math.max(0,(deadline-Date.now())/1000);
   var c=Math.ceil(S.left);document.getElementById("clock").textContent=c;
   fill.style.transform="scaleY("+S.left/limit()+")";
-  if(c<=3&&c>0&&c<lastBeep){lastBeep=c;beep(660,.09)}
+  if(c<=5&&c>0&&c<lastBeep){lastBeep=c;beep(660,.09)}
   if(S.left<=0){if(S.stage==="prep"){beep(1050,.5);A.go()}else{alarm();endTurn("time")}}
  }
  up();tick=setInterval(up,100);
