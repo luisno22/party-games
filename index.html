@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#D9D2FF">
+<title>Juegos de fiesta</title>
+<style>
+:root{--ink:#1B1530;--bg:#D9D2FF;--soft:#EFEBFF;--line:rgba(27,21,48,.18)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body[data-r="0"]{--bg:#FF8463;--soft:#FFC2B0}
+body[data-r="1"]{--bg:#74B4FF;--soft:#BFDCFF}
+body[data-r="2"]{--bg:#52D39D;--soft:#B4EED4}
+body[data-r="3"]{--bg:#FFCB45;--soft:#FFE8AE}
+.app{min-height:100vh;min-height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px;padding:calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+h1{font-weight:900;font-size:clamp(40px,13vw,64px);line-height:.98;letter-spacing:-.03em;overflow-wrap:anywhere;text-wrap:balance}
+h2{font-weight:900;font-size:30px;line-height:1.08;letter-spacing:-.02em;overflow-wrap:anywhere}
+.grow{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.foot{display:flex;flex-direction:column;gap:10px;margin-top:auto}
+.lead{font-size:19px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.b{min-height:60px;padding:12px 20px;border-radius:18px;font-weight:800;font-size:20px;background:var(--ink);color:#fff;width:100%}
+.b.alt{background:#fff;color:var(--ink)}
+.b:active{transform:scale(.98)}
+.link{min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.card{background:#fff;border-radius:22px;padding:16px 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+.row+.row,.block{border-top:1px solid var(--line)}
+.row b{font-weight:800}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:48px;height:48px;border-radius:50%;background:var(--soft);font-size:26px;font-weight:800;line-height:1}
+.step button:disabled{opacity:.35}
+.step output{min-width:44px;text-align:center;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+.block{padding:14px 0 6px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.seg button{min-height:48px;border-radius:14px;background:var(--soft);font-weight:800;font-size:16px;padding:4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.small{font-size:15px;opacity:.8}
+input{width:100%;font:inherit;font-size:19px;font-weight:700;color:var(--ink);background:var(--soft);border:0;border-radius:14px;padding:13px 15px;margin-top:8px}
+input::placeholder{color:var(--ink);opacity:.5;font-weight:500}
+input.bad{box-shadow:inset 0 0 0 3px #C4203B}
+.err{background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700}
+.err:empty{display:none}
+.stack{display:flex;flex-direction:column;gap:12px}
+/* pantalla de juego: el color baja segun se agota el tiempo */
+body.playing{background:var(--soft);overflow:hidden}
+body.prep{background:var(--bg)}
+body.prep #fill{background:rgba(255,255,255,.72)}
+#stage{text-align:center;font-weight:800;font-size:19px;margin-bottom:-14px}
+#fill{position:fixed;inset:0;background:var(--bg);transform-origin:bottom;z-index:0}
+body.playing .app,.app.fixed{position:relative;z-index:1;height:100vh;height:100dvh}
+#clock{font-size:30px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;min-height:42px}
+#box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#word{font-weight:900;letter-spacing:-.03em;line-height:1.04;text-align:center;max-width:100%}
+#word.in{animation:in .18s ease-out}
+@keyframes in{from{transform:translateY(16px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#word.in{animation:none}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.duo .b{min-height:92px;font-size:21px;padding:10px 6px}
+.w{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:8px 0;text-align:left;font-weight:800;font-size:18px;overflow-wrap:anywhere}
+.w+.w{border-top:1px solid var(--line)}
+.w span:last-child{flex:none;font-size:15px;border-radius:99px;padding:5px 12px;background:var(--ink);color:#fff}
+.w.no span:last-child{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:700;padding:4px 2px;text-align:center}
+td{padding:11px 2px;border-top:1px solid var(--line);text-align:center}
+th:first-child,td:first-child{text-align:left;font-weight:800;overflow-wrap:anywhere}
+td:last-child{font-weight:900;font-size:22px}
+[hidden]{display:none!important}
+body[data-g=prob]{--bg:#FFCB45;--soft:#FFE8AE}
+body[data-g=imp]{--bg:#52D39D;--soft:#B4EED4}
+body[data-g=esc]{--bg:#74B4FF;--soft:#D3E6FF}
+body[data-g=who]{--bg:#FF9CCB;--soft:#FFD6EA}
+body[data-g=five]{--bg:#C9EE4E;--soft:#E8F8B4}
+body[data-g=pic]{--bg:#AE95FF;--soft:#E0D7FF}
+body[data-g=amor]{--bg:#FF8FA0;--soft:#FFD3D9}
+.app.fixed{height:100vh;height:100dvh}
+.bar{display:flex;justify-content:space-between;align-items:center;margin:-8px 0 -6px;font-weight:800}
+.bar button{min-height:44px;font-weight:800;padding-right:16px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{min-width:0;min-height:128px;border-radius:22px;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:10px;color:#1B1530}
+.tile:active{transform:scale(.98)}
+.tile svg{width:46px;height:46px;flex:none;fill:none;stroke:#1B1530;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.tile b,.people b{display:block;font-weight:900;font-size:19px;line-height:1.1;letter-spacing:-.01em}
+.tile small,.people small{display:block;font-size:14px;line-height:1.25;margin-top:4px}
+.tile:first-child{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:104px}
+.tile:first-child svg{width:64px;height:64px}.tile:first-child b{font-size:28px}
+.tile[data-c=tu]{background:#FF8463}.tile[data-c=prob]{background:#FFCB45}.tile[data-c=imp]{background:#52D39D}.tile[data-c=esc]{background:#74B4FF}.tile[data-c=who]{background:#FF9CCB}.tile[data-c=five]{background:#C9EE4E}.tile[data-c=pic]{background:#AE95FF}
+#hub:has(.tiles) h1{font-size:clamp(34px,11vw,48px)}
+.people{display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;width:100%}
+.people span:first-child{min-width:0;overflow-wrap:anywhere}.go{font-weight:800;text-decoration:underline;text-underline-offset:4px;flex:none}
+.card>.block:first-child{border-top:0;padding-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 6px}
+.chips button{min-height:44px;padding:8px 15px;border-radius:14px;background:var(--soft);font-weight:800;font-size:16px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff}
+.pl{display:flex;gap:8px;align-items:center;margin-top:8px}.pl input{margin:0;min-width:0}
+.pl button{flex:none;width:48px;height:48px;border-radius:14px;font-weight:800;font-size:18px;background:var(--soft)}
+.num{font-weight:900;font-size:min(42vw,170px);line-height:.95;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+input[type=range]{appearance:none;-webkit-appearance:none;height:48px;padding:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 6px no-repeat;border-radius:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;border-radius:50%;background:#fff;border:6px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:34px;height:34px;border-radius:50%;background:#fff;border:6px solid var(--ink)}
+.ends{display:flex;justify-content:space-between;gap:16px;font-weight:700}.ends span:last-child{text-align:right}
+.duo.tall .b{min-height:26vh}.duo.sm .b{min-height:52px;font-size:17px}
+.nm{background:#fff;border-radius:.22em;padding:0 .16em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.app.fixed #word{line-height:1.12}
+@media(max-height:620px){.tile{min-height:112px}}
+</style>
+</head>
+<body>
+<div id="fill" hidden></div>
+<main id="hub" class="app"></main>
+<main id="app" class="app" hidden></main>
+<script>
+(function(){
+"use strict";
+var KEY="timesup-v1", app=document.getElementById("app"), fill=document.getElementById("fill");
+var ROUNDS=[
+ {n:"Tabú",t:"Describe la palabra a tu pareja sin decirla."},
+ {n:"Mímica",t:"Ahora sin hablar: solo gestos."},
+ {n:"Password",t:"Di una única palabra para que tu pareja la adivine. Si falla, el móvil pasa a la siguiente persona.",prep:true},
+ {n:"Estatuas",t:"Quédate quieto en una sola postura, como una estatua. Si tu pareja falla, el móvil pasa a la siguiente persona.",prep:true}
+];
+var S=fresh(), saved=null, tick=null, deadline=0, lock=0, lastBeep=0, audio=null, wake=null, armed=false, active=false;
+
+function fresh(){return{phase:"home",n:4,wpp:5,time:30,prep:20,stage:"guess",names:["","","",""],words:[],wi:0,draft:[],round:0,pool:[],scores:[],turn:0,log:[],left:30}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return"&#"+c.charCodeAt(0)+";"})}
+function norm(s){return s.trim().replace(/\s+/g," ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function pairs(){return S.n/2}
+function pairName(p){return S.names[2*p]+" y "+S.names[2*p+1]}
+/* Orden: primero una persona de cada pareja, luego la otra */
+function who(){var k=S.turn%S.n,p=k%pairs(),m=Math.floor(k/pairs());return{p:p,me:S.names[2*p+m],mate:S.names[2*p+1-m]}}
+function total(p){return S.scores[p].reduce(function(a,b){return a+b},0)}
+function timed(){return limit()>0}
+function limit(){return S.stage==="prep"?S.prep:S.time}
+/* Password y estatuas: cada palabra tiene preparacion y luego tiempo para adivinar */
+function stage(x){S.stage=x;S.left=limit();lock=Date.now()+500}
+function plural(n,a,b){return n+" "+(n===1?a:b)}
+
+function beep(f,d,at){try{if(!audio)return;var t=audio.currentTime+(at||0),o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type="square";g.gain.setValueAtTime(.5,t);g.gain.setValueAtTime(.5,t+d*.8);g.gain.linearRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function alarm(){beep(880,.22);beep(880,.22,.32);beep(880,.7,.64);try{navigator.vibrate&&navigator.vibrate([250,100,250,100,600])}catch(e){}}
+function unlockAudio(){try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state!=="running")audio.resume()}catch(e){}}
+function keepAwake(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen").then(function(w){wake=w},function(){})}catch(e){}}
+
+function go(p){S.phase=p;save();render();window.scrollTo(0,0)}
+function scoreTable(){
+ var o=[];for(var p=0;p<pairs();p++)o.push(p);
+ o.sort(function(a,b){return total(b)-total(a)});
+ return'<div class="card"><table><thead><tr><th>Pareja</th>'+ROUNDS.map(function(r,i){return'<th aria-label="'+r.n+'">R'+(i+1)+"</th>"}).join("")+"<th>Total</th></tr></thead><tbody>"+
+ o.map(function(p){return"<tr><td>"+esc(pairName(p))+"</td>"+S.scores[p].map(function(x,i){return"<td>"+(i<=S.round?x:"·")+"</td>"}).join("")+"<td>"+total(p)+"</td></tr>"}).join("")+"</tbody></table></div>";
+}
+function stepper(k,label,min,max){return'<div class="row"><b>'+label+'</b><div class="step"><button data-a="dec" data-k="'+k+'" aria-label="Menos" '+(S[k]<=min?"disabled":"")+">−</button><output>"+S[k]+'</output><button data-a="inc" data-k="'+k+'" aria-label="Más" '+(S[k]>=max?"disabled":"")+">+</button></div></div>"}
+var quit='<button class="link" data-a="quit">Abandonar partida</button>';
+
+var V={
+home:function(){
+ return"<h1>Time's Up</h1>"+(saved?'<div class="card stack"><b>Hay una partida a medias</b><button class="b" data-a="resume">Continuar partida</button></div>':"")+
+ '<div class="card">'+stepper("n","Jugadores",4,20)+stepper("wpp","Palabras por persona",1,15)+stepper("prep","Preparación<span class=\"small\" style=\"display:block;font-weight:500\">Segundos en password y estatuas</span>",5,60)+
+ '<div class="block"><b>Tiempo por turno</b><div class="small">En password y estatuas, por cada palabra</div><div class="seg">'+[30,45,60,0].map(function(t){return'<button data-a="time" data-v="'+t+'" aria-pressed="'+(S.time===t)+'">'+(t?t+" s":"Sin límite")+"</button>"}).join("")+"</div></div></div>"+
+ '<p>'+pairs()+" parejas y "+S.n*S.wpp+' palabras en total.</p><div class="foot"><button class="b'+(saved?" alt":"")+'" data-a="toNames">Definir parejas</button><button class="link" data-a="hub">Todos los juegos</button></div>'},
+names:function(){
+ var h="<h2>¿Quién juega con quién?</h2>";
+ for(var p=0;p<pairs();p++)h+='<div class="card"><b>Pareja '+(p+1)+"</b>"+[0,1].map(function(m){var i=2*p+m;return'<input data-f="name" data-i="'+i+'" value="'+esc(S.names[i])+'" placeholder="Jugador '+(i+1)+'" aria-label="Nombre del jugador '+(i+1)+'" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next">'}).join("")+"</div>";
+ return h+'<div class="err" role="alert"></div><div class="foot"><button class="b" data-a="toWords">Escribir palabras</button><button class="b alt" data-a="mix">Mezclar parejas al azar</button><button class="link" data-a="back">Volver</button></div>'},
+pass:function(){var n=esc(S.names[S.wi]);
+ return'<div class="grow"><p class="lead">Pasa el móvil a</p><h1>'+n+'</h1><p class="lead">Escribe '+plural(S.wpp,"palabra","palabras")+" sin que nadie más las vea.</p><p>"+(S.wi+1)+" de "+S.n+'</p></div><div class="foot"><button class="b" data-a="write">Soy '+n+"</button>"+quit+"</div>"},
+write:function(){var h="<h2>"+esc(S.names[S.wi])+', tus palabras</h2><div class="card">';
+ for(var i=0;i<S.wpp;i++)h+='<input data-f="word" data-i="'+i+'" value="'+esc(S.draft[i]||"")+'" placeholder="Palabra '+(i+1)+'" aria-label="Palabra '+(i+1)+'" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="next">';
+ return h+'</div><div class="err" role="alert"></div><div class="foot"><button class="b" data-a="saveWords">Guardar y ocultar</button></div>'},
+intro:function(){var r=ROUNDS[S.round];
+ return'<div class="grow"><p class="lead">Ronda '+(S.round+1)+" de 4</p><h1>"+r.n+'</h1><p class="lead">'+r.t+"</p><p>"+plural(S.pool.length,"palabra","palabras")+" en juego.</p></div>"+'<div class="foot"><button class="b" data-a="ready">'+(S.round?"Empezar ronda":"Empezar el juego")+"</button></div>"},
+ready:function(){var w=who();
+ return'<div class="grow"><p class="lead">'+ROUNDS[S.round].n+' · Pasa el móvil a</p><h1>'+esc(w.me)+'</h1><p class="lead">Adivina '+esc(w.mate)+".</p><p>"+(S.pool.length===1?"Queda 1 palabra":"Quedan "+S.pool.length+" palabras")+(ROUNDS[S.round].prep?"":S.time?" · "+S.time+" segundos":"")+"</p>"+(ROUNDS[S.round].prep?"<p>Por palabra: "+S.prep+" s para prepararte y "+(S.time?S.time+" s":"tiempo sin límite")+" para adivinar.</p>":"")+'</div><div class="foot"><button class="b" data-a="start">Ver la palabra</button><button class="link" data-a="scores">Ver marcador</button>'+quit+"</div>"},
+scores:function(){return"<h2>Marcador</h2>"+scoreTable()+'<div class="foot"><button class="b" data-a="ready">Volver al turno</button></div>'},
+play:function(){var t=!ROUNDS[S.round].prep,pr=S.stage==="prep";
+ return(t?"":'<div id="stage">'+(pr?"Prepárate":"¡A adivinar!")+"</div>")+'<div id="clock" role="timer"></div><div id="box"><div id="word"'+(t||pr?' class="in"':"")+'>'+esc(S.pool[0])+'</div></div><div class="foot">'+(pr?'<button class="b" style="min-height:92px" data-a="go">Estoy listo</button></div>':'<div class="duo"><button class="b alt" data-a="'+(t?"skip":"fail")+'">'+(t?"Siguiente":"Fallada")+'</button><button class="b" data-a="hit">Acertada</button></div>'+(t&&!S.time?'<button class="link" data-a="fail">Terminar turno</button>':"")+"</div>")},
+paused:function(){return'<div class="grow"><h1>En pausa</h1><p class="lead">Le toca a '+esc(who().me)+(timed()?". Quedan "+Math.ceil(S.left)+" segundos":"")+'.</p></div><div class="foot"><button class="b" data-a="unpause">Seguir</button></div>'},
+summary:function(){var ok=S.log.filter(function(x){return x.ok}).length;
+ return"<h2>"+(S.why==="time"?"¡Tiempo! ":"")+esc(pairName(who().p))+": "+plural(ok,"acertada","acertadas")+'</h2><p>Si hay algún error, toca la palabra para corregirlo.</p>'+
+ '<div class="card">'+S.log.map(function(x,i){return'<button class="w'+(x.ok?"":" no")+'" data-a="toggle" data-i="'+i+'"><span>'+(x.hid&&!x.ok?"Última palabra (oculta)":esc(x.w))+"</span><span>"+(x.ok?"✓ Acertada":"✗ No")+"</span></button>"}).join("")+'</div><div class="foot"><button class="b" data-a="commit">Continuar</button></div>'},
+roundEnd:function(){return"<h2>Fin de la ronda de "+ROUNDS[S.round].n.toLowerCase()+"</h2>"+scoreTable()+'<div class="foot"><button class="b" data-a="nextRound">Siguiente ronda: '+ROUNDS[S.round+1].n+"</button></div>"},
+final:function(){var best=-1,win=[];for(var p=0;p<pairs();p++){var t=total(p);if(t>best){best=t;win=[p]}else if(t===best)win.push(p)}
+ return'<div class="stack"><p class="lead">'+(win.length>1?"Empate a "+best+" puntos":"Ganan con "+plural(best,"punto","puntos"))+"</p>"+win.map(function(p){return"<h1>"+esc(pairName(p))+"</h1>"}).join("")+"</div>"+scoreTable()+'<div class="foot"><button class="b" data-a="again">Revancha con palabras nuevas</button><button class="b alt" data-a="new">Nueva partida</button></div>'}
+};
+function render(){
+ if(!active)return;
+ clearInterval(tick);armed=false;
+ var inGame=["intro","ready","scores","play","paused","summary","roundEnd","final"].indexOf(S.phase)>=0, playing=S.phase==="play";
+ if(inGame)document.body.dataset.r=S.round;else delete document.body.dataset.r;
+ document.body.className=playing?"playing"+(S.stage==="prep"?" prep":""):"";fill.hidden=!playing;
+ app.innerHTML=V[S.phase]();
+ var m=document.querySelector("meta[name=theme-color]");m.content=getComputedStyle(document.body).backgroundColor;
+ if(playing){fit();runClock()}
+}
+function fit(m){var b=document.getElementById("box"),w=document.getElementById("word");if(!b)return;var s=m||96;
+ do{w.style.fontSize=s+"px";s-=3}while(s>18&&(w.scrollWidth>b.clientWidth||w.offsetHeight>b.clientHeight));
+ if(w.scrollWidth>b.clientWidth)w.style.overflowWrap="anywhere"}
+function showWord(){var w=document.getElementById("word");w.style.overflowWrap="";w.textContent=S.pool[0];w.className="";void w.offsetWidth;w.className="in";fit();save()}
+function runClock(){
+ if(!timed()){fill.style.transform="none";return}
+ deadline=Date.now()+S.left*1000;lastBeep=99;
+ function up(){
+  S.left=Math.max(0,(deadline-Date.now())/1000);
+  var c=Math.ceil(S.left);document.getElementById("clock").textContent=c;
+  fill.style.transform="scaleY("+S.left/limit()+")";
+  if(c<=3&&c>0&&c<lastBeep){lastBeep=c;beep(660,.09)}
+  if(S.left<=0){if(S.stage==="prep"){beep(1050,.5);A.go()}else{alarm();endTurn("time")}}
+ }
+ up();tick=setInterval(up,100);
+}
+function endTurn(why){
+ clearInterval(tick);S.why=why;
+ if(S.pool.length&&why!=="empty")S.log.push({w:S.pool.shift(),ok:false,hid:true});
+ lock=Date.now()+500;go("summary");
+}
+function error(msg,bad){var e=app.querySelector(".err");e.textContent=msg;app.querySelectorAll("input").forEach(function(x,i){x.classList.toggle("bad",bad.indexOf(i)>=0)});if(bad.length)app.querySelectorAll("input")[bad[0]].focus()}
+function startWords(){S.words=[];S.wi=0;S.draft=[];S.round=0;S.turn=0;S.log=[];S.scores=[];for(var p=0;p<pairs();p++)S.scores.push([0,0,0,0]);saved=null;go("pass")}
+function startRound(r){S.round=r;S.pool=shuffle([].concat.apply([],S.words));go("intro")}
+
+var A={
+hub:function(){active=false;app.hidden=true;app.innerHTML="";delete document.body.dataset.r;document.body.className="";window.HUB.back()},
+inc:function(d){bump(d.k,1)},dec:function(d){bump(d.k,-1)},
+time:function(d){S.time=+d.v;render()},
+resume:function(){S=saved;saved=null;if(S.phase==="play")S.phase="paused";if(S.phase==="write")S.phase="pass";go(S.phase)},
+toNames:function(){S.phase="names";render();window.scrollTo(0,0)},
+back:function(){S.phase="home";render()},
+mix:function(){shuffle(S.names);render()},
+toWords:function(){
+ var bad=[],seen={},dup=[];
+ S.names=S.names.map(function(x,i){x=x.trim();if(!x)bad.push(i);else if(seen[norm(x)])dup.push(i);seen[norm(x)]=1;return x});
+ if(bad.length)return error("Falta el nombre de "+plural(bad.length,"jugador.","jugadores."),bad);
+ if(dup.length)return error("Hay nombres repetidos. Cámbialos para distinguiros.",dup);
+ window.HUB.names(S.names);startWords()},
+write:function(){go("write")},
+saveWords:function(){
+ var ws=[],bad=[],dup=[],used={};
+  for(var i=0;i<S.wpp;i++){var w=(S.draft[i]||"").trim().replace(/\s+/g," ");if(!w)bad.push(i);else if(used[norm(w)])dup.push(i);used[norm(w)]=1;ws.push(w)}
+ if(bad.length)return error(bad.length===1?"Te falta 1 palabra.":"Te faltan "+bad.length+" palabras.",bad);
+ if(dup.length)return error("Ya has escrito esa palabra. Pon otra.",dup);
+ S.words.push(ws);S.draft=[];S.wi++;
+ if(S.wi<S.n)go("pass");else startRound(0)},
+ready:function(){go("ready")},scores:function(){go("scores")},
+start:function(){unlockAudio();keepAwake();S.log=[];stage(ROUNDS[S.round].prep?"prep":"guess");go("play")},
+go:function(){stage("guess");go("play")},
+unpause:function(){unlockAudio();keepAwake();lock=Date.now()+400;go("play")},
+hit:function(){S.log.push({w:S.pool.shift(),ok:true});if(!S.pool.length)endTurn("empty");else if(ROUNDS[S.round].prep){stage("prep");go("play")}else showWord()},
+skip:function(){S.pool.push(S.pool.shift());showWord()},
+fail:function(){endTurn("fail")},
+toggle:function(d){var x=S.log[d.i];x.ok=!x.ok;save();render()},
+commit:function(){
+ var p=who().p;S.log.forEach(function(x){if(x.ok)S.scores[p][S.round]++;else S.pool.push(x.w)});
+ S.log=[];S.turn++;
+ if(S.pool.length)go("ready");else go(S.round<3?"roundEnd":"final")},
+nextRound:function(){startRound(S.round+1)},
+again:function(){startWords()},
+"new":function(){reset()},
+quit:function(d,b){if(!armed){armed=true;b.textContent="Toca otra vez para abandonar"}else reset()}
+};
+function reset(){var o=S;S=fresh();S.n=o.n;S.wpp=o.wpp;S.time=o.time;S.prep=o.prep;S.names=o.names;saved=null;try{localStorage.removeItem(KEY)}catch(e){}render();window.scrollTo(0,0)}
+function bump(k,d){if(k==="n"){S.n=Math.min(20,Math.max(4,S.n+2*d));while(S.names.length<S.n)S.names.push("");S.names.length=S.n}else if(k==="prep")S.prep=Math.min(60,Math.max(5,S.prep+5*d));else S.wpp=Math.min(15,Math.max(1,S.wpp+d));render()}
+
+app.addEventListener("click",function(e){
+ var b=e.target.closest("[data-a]");if(!b)return;
+ var a=b.dataset.a;
+ /* evita que un doble toque cuente dos palabras */
+ if(["hit","skip","fail","go","commit","toggle"].indexOf(a)>=0){if(Date.now()<lock)return;if(a!=="toggle")lock=Date.now()+300}
+ A[a](b.dataset,b);
+});
+app.addEventListener("input",function(e){var d=e.target.dataset;e.target.classList.remove("bad");if(d.f==="name")S.names[d.i]=e.target.value;if(d.f==="word"){S.draft[d.i]=e.target.value;save()}});
+app.addEventListener("keydown",function(e){if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;e.preventDefault();var l=[].slice.call(app.querySelectorAll("input")),n=l[l.indexOf(e.target)+1];if(n)n.focus();else e.target.blur()});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&S.phase==="play"){clearInterval(tick);go("paused")}});
+window.addEventListener("resize",function(){if(S.phase==="play")fit()});
+
+var old=load();
+if(old){old.prep=old.prep||20;old.stage=old.stage||"guess";S.prep=old.prep}
+if(old&&old.phase&&V[old.phase]&&["home","names","final"].indexOf(old.phase)<0){saved=old;S.n=old.n;S.wpp=old.wpp;S.time=old.time;S.names=old.names.slice()}
+else if(old&&old.names&&old.names.length===old.n){S.n=old.n;S.wpp=old.wpp;S.time=old.time;S.names=old.names}
+window.TU={esc:esc,shuffle:shuffle,plural:plural,beep:beep,alarm:alarm,unlockAudio:unlockAudio,keepAwake:keepAwake,fit:fit,
+open:function(pl){active=true;app.hidden=false;
+ if(!saved&&pl.length>=4&&S.names.filter(Boolean).sort().join("|")!==pl.slice().sort().join("|")){S.names=pl.slice(0,20);if(S.names.length%2)S.names.push("");S.n=S.names.length}
+ render()}};
+})();
+</script>
+<script>
+/* ---------- CONTENIDOS: aquí se añaden o quitan frases ---------- */
+var L=function(s){return s.trim().split("\n").map(function(x){return x.trim()}).filter(Boolean)};
+var W=function(s){return s.split(",").map(function(x){return x.trim()})};
+
+/* ¿Quién es más probable que...? */
+var PROB={n:L(`
+acabe en la cárcel
+se haga millonario y no se lo cuente a nadie
+pierda el pasaporte en un viaje
+se case en Las Vegas
+llore viendo una película de dibujos
+llegue tarde a su propia boda
+salga en las noticias
+se apunte a un reality
+sobreviva a un apocalipsis zombi
+muera primero en una película de terror
+se pierda con el GPS encendido
+mande un mensaje a la persona equivocada
+se quede dormido en una discoteca
+se gaste el sueldo en un solo día
+adopte diez gatos
+se vaya a vivir a otro país sin avisar
+acabe siendo presidente del Gobierno
+monte una secta sin querer
+se pelee con una gaviota por un bocadillo
+se olvide del cumpleaños de su madre
+se haga famoso en internet por hacer el ridículo
+vuelva con su ex
+tenga siete hijos
+se haga un tatuaje del que se arrepienta
+queme la cocina haciendo pasta
+se caiga en público y finja que no ha pasado nada
+gane un concurso de comer
+se crea una noticia falsa
+hable con su perro como si fuera una persona
+deje el trabajo para viajar por el mundo
+discuta con un desconocido en internet
+se ría en un funeral
+se cuele en una boda
+llame a su madre para preguntar cómo se pone la lavadora
+guarde un secreto durante años
+cuente un secreto en cinco minutos
+se quede sin batería en el peor momento
+diga «cinco minutos y salgo» y tarde una hora
+no devuelva el dinero que debe
+invite a todos sin mirar la cuenta
+se vaya sin despedirse
+sea el último en irse de la fiesta
+vomite en un taxi
+se despierte sin saber dónde está
+haga amigos en el baño de una discoteca
+acabe cantando en un karaoke sin que nadie se lo pida
+se apunte al gimnasio y vaya un solo día
+corra un maratón
+se coma la comida de otro de la nevera
+sobreviva un mes sin móvil
+no aguante ni una hora sin móvil
+se enamore en un viaje
+le caiga mal a la suegra
+sea el mejor padre o madre del grupo
+se convierta en vecino cascarrabias
+escriba un libro sobre su vida
+invente una excusa increíble para no trabajar
+se duerma en el cine
+haga trampas en un juego de mesa
+se enfade por perder a las cartas
+acabe en urgencias por una tontería
+se haga pasar por otra persona
+engañe a un detector de mentiras
+regatee en una tienda donde no se regatea
+compre algo inútil a las tres de la mañana
+pierda el avión estando ya en el aeropuerto
+pase más tiempo arreglándose
+salga de casa con la ropa del revés
+hable dormido y revele algo
+se meta en una pelea por defender a un amigo
+salga corriendo si hay una pelea
+atraque un banco y se deje el DNI dentro
+encuentre un maletín con dinero y se lo quede
+encuentre un maletín con dinero y lo devuelva
+tenga una doble vida
+sea espía de verdad
+se haga monje y aguante una semana
+llegue a los cien años
+vaya al espacio
+se case con alguien famoso
+acabe viviendo en una furgoneta
+se queje en un hotel de cinco estrellas
+se lleve las toallas del hotel
+hable con el camarero en un idioma inventado
+se pierda en un centro comercial
+se ponga a bailar sin música
+le tenga miedo a una paloma
+se presente a un examen sin saber que lo había
+diga la verdad más incómoda
+ponga la peor música en el coche
+suspenda otra vez el examen de conducir
+tenga más multas
+haga una locura por amor
+gane la lotería y pierda el boleto
+`),p:L(`
+ligue esta noche
+mande un mensaje a su ex a las cuatro de la mañana
+se líe con alguien de este grupo
+tenga una aventura de vacaciones
+haya besado a más gente
+se enamore en la primera cita
+no recuerde el nombre de la persona con la que se despierta
+mande una foto subida de tono al grupo familiar
+se bañe sin ropa en la playa
+tenga una lista secreta de ligues
+ligue con el camarero para que le invite
+salga con dos personas que se conocen entre sí
+se líe con el ex de un amigo
+haya mentido sobre cuántas parejas ha tenido
+tenga el historial del navegador más vergonzoso
+lleve hoy la ropa interior más fea
+acabe en un trío
+desaparezca sin contestar después de una cita perfecta
+tenga una cuenta secreta para cotillear
+se cuelgue de alguien imposible
+sea pillado en pleno lío por sus padres
+use una frase de ligar horrible y le funcione
+haya tenido un sueño raro con alguien de aquí
+bese a un desconocido por una apuesta
+se enrolle con su jefe
+haga un baile sensual encima de una mesa
+tenga guardado el número de su ex con otro nombre
+diga «te quiero» demasiado pronto
+se quite la camiseta en una fiesta
+cobre por fotos de sus pies
+`),
+/* las absurdas se generan solas mezclando una acción con una situación */
+a1:L(`
+se eche a llorar
+se quede dormido
+pierda los pantalones
+se ponga a cantar ópera
+pida matrimonio
+acabe detenido
+se haga viral
+se pelee con un payaso
+adopte una cabra
+finja un desmayo
+empiece una conga
+pierda un zapato
+discuta con una estatua
+se declare en huelga de hambre
+suelte un discurso de una hora
+intente vender su riñón
+haga nuevos mejores amigos
+se quede encerrado
+se enamore perdidamente
+llame a la policía
+se beba un cubo de gazpacho
+baile una jota
+confiese un crimen
+se haga pasar por médico
+robe una planta
+se ponga a rezar
+`),a2:L(`
+en mitad de una boda ajena
+en un avión a punto de despegar
+en el baño de un aeropuerto
+por culpa de un pulpo
+vestido de gamba
+durante una entrevista de trabajo
+en la consulta del dentista
+delante del Papa
+por una apuesta de dos euros
+en directo por televisión
+en la cola del supermercado
+por culpa de su abuela
+en un museo de cera
+subido a un camello
+en Nochevieja, justo con las uvas
+en una reunión de vecinos
+por ahorrarse diez céntimos
+en el desierto y en bañador
+durante un simulacro de incendio
+en la boda de su ex
+con una peluca puesta
+en un ascensor lleno de gente
+antes de las nueve de la mañana
+en el entierro de un hámster
+por un malentendido con un turista
+en medio de un paso de cebra
+`)};
+
+/* El impostor */
+var IMP={
+"Comida":W("Paella,Pizza,Sushi,Kebab,Tortilla de patatas,Croquetas,Helado,Chocolate,Sandía,Gazpacho,Hamburguesa,Churros,Queso,Aguacate,Palomitas,Turrón,Jamón,Lentejas,Huevo frito,Café,Miel,Ensaladilla,Calamares,Tarta de cumpleaños"),
+"Lugares":W("Playa,Aeropuerto,Hospital,Discoteca,Gimnasio,Cárcel,Cementerio,Zoo,Supermercado,Iglesia,Biblioteca,Hotel,Casino,Desierto,Peluquería,Cine,Gasolinera,Submarino,Circo,Mercadillo,Spa,Camping,Estadio de fútbol,Colegio"),
+"Animales":W("Pingüino,Jirafa,Gato,Tiburón,Murciélago,Camello,Pulpo,Gallina,Mosquito,Elefante,Serpiente,Delfín,Loro,Caracol,Erizo,Canguro,Vaca,Hormiga,León,Medusa,Mapache,Tortuga,Cerdo,Búho"),
+"Objetos":W("Paraguas,Espejo,Cepillo de dientes,Almohada,Tijeras,Mando a distancia,Vela,Maleta,Reloj,Escalera,Nevera,Guitarra,Sartén,Bombilla,Mechero,Colchón,Pintalabios,Silla,Martillo,Gafas de sol,Ventilador,Llaves,Papel higiénico,Cámara de fotos"),
+"Profesiones":W("Bombero,Dentista,Camarero,Piloto,Payaso,Cirujano,Profesor,Taxista,Policía,Jardinero,Peluquero,Juez,Astronauta,Carnicero,Fontanero,Cura,Modelo,Socorrista,Mago,Portero de discoteca,Detective,Cartero,DJ,Panadero"),
+"Situaciones":W("Una boda,Una primera cita,Un funeral,Una resaca,Una mudanza,Un examen,Un divorcio,Un atasco,Nochevieja,Una entrevista de trabajo,Un parto,Una cena de empresa,Un cumpleaños sorpresa,Una acampada,Una despedida de soltero,Un apagón,Una operación,El primer día de cole,Una reunión de vecinos,Un vuelo cancelado"),
+"Deportes y ocio":W("Fútbol,Tenis,Boxeo,Surf,Ajedrez,Esquí,Yoga,Golf,Pádel,Ciclismo,Natación,Karaoke,Bolos,Buceo,Paracaidismo,Billar,Escalada,Póker,Patinaje,Baloncesto,Karate,Equitación,Dardos,Pesca"),
+"Picante":W("Condón,Ropa interior,Beso,Masaje,Ex,Tinder,Amante,Playa nudista,Esposas,Celos,Luna de miel,Striptease,Chupetón,Infidelidad,Afrodisíaco,Jacuzzi,Crush,Motel,Lencería,Baile lento")
+};
+
+/* Del 1 al 10: [categoría, extremo bajo, extremo alto] */
+var ESC=[
+["Marcas de coche","cutre","lujazo"],["Marcas de ropa","barata","carísima"],["Marcas de zapatillas","ni regaladas","las quiero ya"],
+["Marcas de reloj","de juguete","de millonario"],["Marcas de móvil","ladrillo","lo mejor"],["Marcas de cerveza","agua sucia","gloria"],
+["Refrescos y bebidas","asqueroso","delicioso"],["Cadenas de comida rápida","ni con hambre","iría a diario"],["Supermercados","cutre","pijo"],
+["Marcas de perfume","ambientador","huele a dinero"],["Marcas de chocolate y dulces","para nadie","me lo como entero"],["Equipos de fútbol","malísimo","leyenda"],
+["Destinos de viaje","ni pagado","el sueño"],["Trabajos","pesadilla","el ideal"],["Películas","para dormir","obra maestra"],
+["Famosos","nadie lo conoce","lo conoce todo el mundo"],["Animales","adorable","te mata"],["Superpoderes","inútil","imparable"],
+["Comidas","puaj","la última cena"],["Canciones de fiesta","vacía la pista","la revienta"],["Excusas para llegar tarde","nadie la cree","perfecta"],
+["Frases para ligar","bofetada","boda"],["Regalos","ofensivo","lágrimas de alegría"],["Cosas que dan miedo","cosquillas","terror"]
+];
+
+/* ¿Quién soy? */
+var WHO={
+"Famosos":W("Rafa Nadal,Shakira,Cristiano Ronaldo,Leo Messi,Rosalía,Antonio Banderas,Penélope Cruz,Bad Bunny,Taylor Swift,Elon Musk,Barack Obama,Beyoncé,David Beckham,Pablo Motos,Belén Esteban,Fernando Alonso,Julio Iglesias,Enrique Iglesias,Rihanna,Leonardo DiCaprio,Brad Pitt,Lady Gaga,Ibai Llanos,Karlos Arguiñano,Carlos Alcaraz,David Bisbal,Madonna,Will Smith,Pedro Almodóvar,Mr. Bean,Kim Kardashian,Dwayne Johnson,Santiago Segura,Aitana,Andrés Iniesta"),
+"Historia":W("Cleopatra,Napoleón,Albert Einstein,Cristóbal Colón,Pablo Picasso,Salvador Dalí,Leonardo da Vinci,Julio César,Frida Kahlo,Mozart,Marie Curie,Gandhi,Miguel de Cervantes,Juana de Arco,Charles Chaplin,Marilyn Monroe,Elvis Presley,Isabel la Católica,Freddie Mercury,Michael Jackson,Lola Flores,Charles Darwin,Isaac Newton,Tutankamón,William Shakespeare,El Cid"),
+"Personajes":W("Harry Potter,Batman,Shrek,Homer Simpson,Darth Vader,Mario Bros,Don Quijote,Pikachu,Bob Esponja,Spider-Man,James Bond,Drácula,Sherlock Holmes,Peter Pan,Papá Noel,La Sirenita,Pinocho,Goku,Doraemon,Hulk,Barbie,El Zorro,Indiana Jones,Gollum,Robin Hood,Caperucita Roja,Tarzán,Frankenstein,Mickey Mouse,Torrente,El Ratoncito Pérez,Blancanieves"),
+"Animales":W("Pingüino,Koala,Cocodrilo,Gallina,Pulpo,Canguro,Perezoso,Avestruz,Mosca,Camello,Cangrejo,Gorila,Flamenco,Tiburón,Rana,Mofeta,Burro,Camaleón,Foca,Pavo real,Mosquito,Hámster,Cabra,Ballena,Tortuga,Serpiente"),
+"Profesiones":W("Azafata,Torero,Árbitro,Socorrista,Mimo,Cura,Barrendero,Influencer,Mago,Bombero,Cirujano,Portero de discoteca,Domador de leones,Taxista,Buzo,DJ,Pirata,Astronauta,Ninja,Vaquero,Monja,Detective,Boxeador,Peluquera,Payaso,Rey"),
+"Tipos de persona":W("El que no paga nunca,La suegra,El borracho de la boda,El cuñado que sabe de todo,La vecina cotilla,El turista perdido,El novio celoso,El que siempre llega tarde,El vegano recién llegado,El del gimnasio,La influencer en la playa,El niño que llora en el avión,El amigo que manda audios de diez minutos,El que ronca,El DJ que no acepta peticiones,La abuela que te ceba,El jefe pesado,El que habla en el cine,El hipocondríaco,El que se cuela en la fila")
+};
+
+/* 5 segundos: Di tres... */
+var FIVE=L(`
+marcas de coche
+marcas de ropa
+cosas que hay en una nevera
+países de África
+excusas para no ir a trabajar
+nombres que empiecen por J
+animales con cuernos
+sabores de helado
+cosas que se hacen en el baño
+películas de miedo
+capitales de Europa
+cosas que odias de los domingos
+partes del cuerpo por debajo de la rodilla
+frutas rojas
+canciones de reguetón
+cosas que llevas en la maleta
+jugadores del Real Madrid
+insultos que diría tu abuela
+cosas que huelen mal
+razones para dejar a alguien
+bebidas con alcohol
+cosas redondas
+tipos de queso
+palabrotas en otro idioma
+cosas que compras en una farmacia
+instrumentos de viento
+superhéroes
+cosas que harías si ganas la lotería
+ríos
+apodos cariñosos para tu pareja
+deportes sin pelota
+cosas que se rompen fácilmente
+series que hayas visto enteras
+marcas de móvil
+cosas que hay en un coche
+profesiones con uniforme
+planetas
+cosas que no se dicen en una primera cita
+bailes
+verduras verdes
+cosas que dan vergüenza
+islas
+tipos de pasta
+animales que vuelan
+cosas que haces antes de dormir
+marcas de cerveza
+famosos calvos
+cosas que se encuentran en la playa
+idiomas
+postres
+cosas que pesan más que tú
+cantantes españoles
+ingredientes de una paella
+cosas que se hacen con los ojos cerrados
+personajes de Disney
+cosas que se pierden siempre
+tipos de zapatos
+ciudades con playa
+cosas que dices cuando te enfadas
+animales marinos
+cosas que hay en una boda
+excusas para no contestar un mensaje
+cosas de color amarillo
+muebles
+ingredientes de pizza que nunca pondrías
+cosas que haces a escondidas
+villanos de película
+palabras que rimen con «ratón»
+cosas que se cuelgan
+marcas de zapatillas
+cosas que aparecen en Nochevieja
+plagas o bichos asquerosos
+monumentos famosos
+cosas que un niño no debería tocar
+frases típicas de madre
+medios de transporte sin motor
+cosas que caben en un bolsillo
+famosos con los que te irías de fiesta
+cosas que se comen con las manos
+equipos de fútbol italianos
+tipos de sombrero o gorro
+cosas que gritarías en un estadio
+aplicaciones de tu móvil
+cosas que hacen ruido por la noche
+juegos de mesa
+cosas que no prestarías
+huesos del cuerpo
+marcas de lujo
+cosas que te llevarías a una isla desierta
+ciudades de Turquía
+cosas que haces con resaca
+motivos para llamar a la policía
+`);
+
+/* Piccolo de amigos. TIPO|texto
+   {a} {b} jugadores · {-2} bebe/pierde · {=2} beben/pierden · {+2} reparte/gana
+   R reto, P pregunta, V votación, N norma, D duelo, T todos, E solo por equipos */
+var AMIGOS=L(`
+R|{a}, imita a {b} hasta que alguien se ría. Si nadie se ríe, {-2}.
+R|{a}, habla con acento argentino hasta tu próximo turno o {-3}.
+R|{a}, haz diez sentadillas mientras {b} cuenta en voz alta. Si no, {-3}.
+R|{a}, deja que {b} escriba un estado en tu móvil o {-4}.
+R|{a}, manda un audio cantando a la última persona con la que hablaste o {-4}.
+R|{a}, aguanta sin parpadear quince segundos. Si parpadeas, {-2}.
+R|{a}, di el abecedario al revés desde la J. Si fallas, {-2}.
+R|{a}, baila treinta segundos sin música o {-3}.
+R|{a}, vende a {b} el objeto que tengas más cerca. Si no lo compra, {-2}.
+R|{a}, enseña la última foto de tu galería o {-3}.
+R|{a}, cuenta un chiste. Si nadie se ríe, {-3}.
+R|{a}, pon tu mejor cara de modelo mientras {b} te hace una foto. Si te niegas, {-3}.
+R|{a}, haz de camarero para {b} hasta tu próximo turno o {-3}.
+R|{a}, improvisa un brindis por {b}. Si emociona, {+3}.
+R|{a}, tararea una canción. Quien la adivine primero {+2}.
+R|{a}, camina en línea recta mirando al techo. Si te tuerces, {-2}.
+R|{a}, di un trabalenguas sin fallar o {-2}.
+R|{a}, cambia una prenda o accesorio con {b} durante tres rondas. Si no, {-3}.
+R|{a}, narra lo que hace {b} como un partido de fútbol durante treinta segundos y {+2}.
+R|{a}, haz una declaración de amor a un objeto de la sala. Si te ríes, {-2}.
+R|{a}, deja que el grupo te peine como quiera o {-3}.
+R|{a}, habla solo con preguntas hasta tu próximo turno. Cada fallo, {#1}.
+P|{a}, ¿cuál ha sido tu mayor ridículo en público? Cuéntalo o {-3}.
+P|{a}, ¿qué fue lo primero que pensaste al conocer a {b}? Responde o {-2}.
+P|{a}, ¿cuál es la mentira más gorda que has colado? Cuéntala o {-3}.
+P|{a}, ¿con quién de aquí te irías a una isla desierta? Responde o {-2}.
+P|{a}, ¿quién de aquí conduce peor? Responde o {-2}.
+P|{a}, ¿qué has buscado hoy en internet? Enséñalo o {-3}.
+P|{a}, ¿a quién de aquí no le dejarías las llaves de casa? Responde o {-3}.
+P|{a}, ¿cuál es tu manía más rara? Confiesa o {-2}.
+P|{a}, ¿qué cambiarías de {b} si pudieras? Con cariño, o {-2}.
+P|{a}, ¿cuál fue tu peor cita? Cuéntala o {-3}.
+P|{a}, adivina el color favorito de {b}. Si aciertas, {+3}. Si fallas, {-2}.
+P|{a}, adivina el cumpleaños de {b}. Si aciertas, {+4}. Si fallas, {-2}.
+P|{a}, ¿qué secreto tonto no sabe nadie aquí? Cuéntalo y {+3}, o {-3}.
+P|{a}, ¿a quién stalkeaste por última vez? Responde o {-3}.
+V|A la de tres, señalad a quien peor canta. La persona más señalada {-2}.
+V|Señalad a quien antes se casará. La persona más señalada {+2}.
+V|Señalad a quien más se mira al espejo. La persona más señalada {-2}.
+V|Señalad a quien más se queja. La persona más señalada {-3}.
+V|Señalad a quien mejor viste hoy. La persona más señalada {+3}.
+V|Señalad a quien peor miente. La persona más señalada {-2}.
+V|¿Playa o montaña? Votad a la vez. La minoría {-2}.
+V|¿Tortilla con cebolla o sin cebolla? La minoría {-3}.
+V|¿Dejar el móvil un mes o el azúcar un año? La minoría {-2}.
+V|¿{a} o {b}: quién sobreviviría más en la selva? Quien pierda la votación {-2}.
+V|¿{a} o {b}: quién baila peor? Quien tenga más votos {-2}.
+V|¿{a} o {b}: quién ha ligado más este año? Quien tenga más votos {+2}.
+V|¿Viajar al pasado o al futuro? La minoría {-2}.
+N|Prohibido decir nombres propios. Cada fallo, {#1}.
+N|Nadie puede decir «sí». Cada fallo, {#1}.
+N|{a} es la reina o el rey del pulgar: cuando ponga el pulgar en la mesa, el último en copiarle {-2}.
+N|Hay que usar siempre la mano izquierda para coger el vaso. Cada fallo, {#1}.
+N|{a} tiene las preguntas prohibidas: quien le responda a una pregunta {-1}.
+N|Hay que tratar de usted a {a}. Cada fallo, {#1}.
+N|{a} y {b} son siameses: lo que le pase a uno le pasa también al otro.
+N|Prohibido señalar con el dedo. Cada fallo, {#1}.
+N|Antes de hablar hay que tocarse la nariz. Cada fallo, {#1}.
+N|{a} inventa una norma nueva y todos la cumplen. Cada fallo, {#1}.
+N|Prohibido tocar el móvil, salvo este. Quien lo toque {-2}.
+N|{b} tiene que terminar todas sus frases con «mi capitán». Cada fallo, {#1}.
+D|{a} contra {b}: piedra, papel o tijera al mejor de tres. Quien pierda {-2}.
+D|{a} contra {b}: pulso chino con los pulgares. Quien pierda {-3}.
+D|{a} contra {b}: duelo de miradas. Quien se ría antes {-2}.
+D|{a} contra {b}: decid marcas de coche por turnos. Quien se atasque {-2}.
+D|{a} contra {b}: decid países por turnos sin repetir. Quien se atasque {-2}.
+D|{a} contra {b}: duelo de baile de quince segundos cada uno. El grupo decide y quien pierda {-3}.
+D|{a} contra {b}: a la pata coja. Quien apoye el pie antes {-2}.
+D|{a} contra {b}: quien diga antes el nombre de la abuela del otro {+3}.
+D|{a} contra {b}: insultos elegantes por turnos. Quien se ría {-2}.
+D|{a} contra {b}: batalla de gallos, dos frases cada uno. Quien pierda la votación {-3}.
+D|{a} contra {b}: quien toque antes algo de color rojo {+2}.
+D|{a} contra {b}: aguantad la respiración. Quien aguante menos {-2}.
+T|Categoría: marcas de ropa. Empieza {a} y seguid en círculo. Quien falle {-2}.
+T|Categoría: películas de miedo. Empieza {a}. Quien falle {-2}.
+T|Categoría: cosas que se dicen en un avión. Empieza {a}. Quien falle {-2}.
+T|Categoría: posturas para dormir. Empieza {a}. Quien falle {-2}.
+T|El último en ponerse de pie {-2}.
+T|El último en tocar el suelo {-2}.
+T|Yo nunca he perdido un avión. Quien lo haya hecho {-2}.
+T|Yo nunca me he colado en un transporte público. Quien lo haya hecho {-2}.
+T|Yo nunca he vuelto con un ex. Quien lo haya hecho {-2}.
+T|Yo nunca me he quedado dormido en una fiesta. Quien lo haya hecho {-2}.
+T|Yo nunca he cotilleado el móvil de otra persona. Quien lo haya hecho {-3}.
+T|Yo nunca he fingido estar enfermo para no ir a un sitio. Quien lo haya hecho {-2}.
+T|Contad hasta veinte sin orden acordado. Si dos hablan a la vez, ambos {=1} y volvéis a empezar.
+T|Historia en cadena: {a} dice una palabra, el siguiente la repite y añade otra. Quien falle {-3}.
+T|Quien tenga menos batería en el móvil {-2}.
+T|Quien haya dormido menos esta noche {+2}.
+T|Quien lleve algo negro {-1}.
+T|Todos {=1} a la salud de {a}.
+T|Rima: {a} dice una palabra y seguid en círculo. Quien no rime {-2}.
+E|Relevo de mímica: cada equipo elige actor y tiene treinta segundos para acertar una película. El equipo que falle {-3}.
+E|Los dos equipos tararean la misma canción. {a} decide cuál lo hace mejor, sin hacer trampas. El otro equipo {-2}.
+E|El primer equipo que se ordene por altura {+3}.
+E|El primer equipo que se ordene por edad sin hablar {+3}.
+E|Cada equipo inventa un grito de guerra. El peor, por aplausos, {-2}.
+E|{a} y {b} representan a su equipo en piedra, papel o tijera. El equipo que pierda {-3}.
+E|El primer equipo que junte cinco objetos azules {+3}.
+E|Cada equipo dice ciudades por turnos sin repetir. El equipo que se atasque {-2}.
+E|Cada equipo hace una pirámide o figura humana. La más fea {-2}.
+E|Un miembro de cada equipo intenta hacer reír al otro. El equipo que se ría {-3}.
+E|{a}, elige a alguien de tu equipo: tenéis que decir a la vez el mismo número del 1 al 5. Si coincidís, tu equipo {+3}.
+E|El primer equipo que consiga una moneda de otro país {+3}.
+`);
+
+/* Piccolo de pareja: tres niveles */
+var AMOR=[L(`
+{a}, ¿qué pensaste la primera vez que viste a {b}?
+{a}, di tres cosas que te encantan de {b}. Sin pensar.
+{b}, ¿cuál es tu recuerdo favorito con {a}?
+{a}, imita a {b} cuando se enfada.
+Decid a la vez vuestro plan perfecto de domingo. Si coincidís, abrazo largo.
+{a}, ¿qué manía de {b} te hace gracia en secreto?
+{b}, ¿qué canción le pondrías a vuestra historia?
+{a}, adivina qué pediría {b} en su última cena. Si fallas, te toca cocinar.
+{b}, ¿qué viaje te gustaría hacer con {a} antes de cinco años?
+{a}, ¿en qué momento supiste que esto iba en serio?
+{a}, cuenta la primera cita como si fuera el tráiler de una película.
+{b}, ¿qué has aprendido de {a}?
+Miraos a los ojos treinta segundos sin hablar. Quien se ría debe un masaje.
+{a}, ¿qué detalle pequeño de {b} te alegra el día?
+{b}, ¿qué te daba vergüenza contarle a {a} al principio?
+A la de tres, señalad quién es más cabezota.
+A la de tres, señalad quién dijo antes «te quiero».
+{a}, ponle a {b} un apodo nuevo y úsalo toda la partida.
+{b}, ¿qué te gustaría que hicierais más a menudo?
+{a}, enseña tu foto favorita con {b}.
+{a}, ¿cómo describirías a {b} a alguien que no le conoce?
+{b}, adivina la talla de zapato de {a}. Si fallas, un beso en la frente.
+`),L(`
+{a}, dale a {b} un beso de película.
+{b}, masaje de un minuto en los hombros a {a}.
+Bailad pegados una canción entera. La elige {a}.
+{a}, susurra a {b} algo que nunca le dices.
+{b}, dibuja una palabra con el dedo en la espalda de {a}. Si la adivina, elige el próximo plan.
+{a}, da tres besos a {b} en tres sitios distintos de la cara.
+Agarraos de la mano hasta que salgan tres cartas más.
+{b}, escribe ahora un mensaje bonito a {a} y que lo lea en voz alta.
+{a}, prométele a {b} una cita sorpresa y ponle fecha.
+{b}, repite la frase con la que ligarías con {a} si os conocierais hoy.
+{a}, cierra los ojos. {b} te da un beso donde quiera de la cara.
+Haceos la foto más tonta posible y guardadla.
+{a}, ¿qué ropa de {b} te vuelve loco o loca?
+{b}, abraza a {a} por la espalda durante un minuto.
+{a}, ¿cuál ha sido vuestro mejor beso? Repetidlo.
+{b}, di qué parte de la cara de {a} te gusta más y bésala.
+Piedra, papel o tijera: quien pierda concede un deseo sencillo.
+{a}, acaricia el pelo de {b} mientras cuenta su día.
+{b}, inventa un brindis por vosotros.
+{a}, dile a {b} un piropo que no haya oído nunca.
+`),L(`
+{a}, beso en el cuello a {b} durante diez segundos.
+{b}, cuenta una fantasía que te gustaría cumplir con {a}.
+{a}, di en qué lugar atrevido te gustaría besar a {b}.
+{b}, quítale una prenda a {a}. Despacio.
+Besaos un minuto sin usar las manos.
+{a}, masaje a {b} donde te pida durante dos minutos.
+{b}, susurra al oído de {a} qué harás cuando termine la partida.
+{a}, quítate una prenda, la que elija {b}.
+{b}, venda los ojos a {a} y recorre su brazo con los labios.
+{a}, ¿qué es lo más atrevido que has pensado hoy de {b}?
+Piedra, papel o tijera: quien pierda se quita una prenda.
+{b}, baila para {a} durante treinta segundos.
+{a}, muerde con suavidad el lóbulo de la oreja de {b}.
+{b}, recuerda en voz alta vuestra mejor noche. Con detalles.
+{a}, guía la mano de {b} donde quieras durante diez segundos.
+Quedaos a un centímetro sin besaros. Quien caiga antes, pierde.
+{b}, elige una habitación de la casa y dile a {a} para qué.
+{a}, besa a {b} desde la muñeca hasta el hombro.
+{b}, dale a {a} una orden que tenga que cumplir ahora. Siempre que os apetezca a los dos.
+{a}, di tres cosas que hace {b} que te encienden.
+`)];
+</script>
+<script>
+(function(){
+"use strict";
+var U=window.TU,esc=U.esc,root=document.getElementById("hub"),fill=document.getElementById("fill"),KEY="juegos-v1";
+var H={scr:"home",players:[],edit:["",""],next:"",msg:"",dk:{},t:0,pts:[],
+ c:{probL:["n","a"],impN:1,impHint:1,impC:Object.keys(IMP).filter(function(x){return x!=="Picante"}),escMax:10,escC:ESC.slice(0,12).map(function(x){return x[0]}),own:[],whoC:["Famosos","Personajes","Animales","Profesiones"],whoT:60,fiveT:5,picV:"amigos",picP:"tragos",picT:0,picN:30,amorL:[0,1],amorA:"",amorB:""}};
+try{var old=JSON.parse(localStorage.getItem(KEY));if(old&&old.c){Object.assign(H.c,old.c);old.c=H.c;H=Object.assign(H,old)}}catch(e){}
+var lock=0,tick=null,left=0,span=1,onEnd=null,armed=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(H))}catch(e){}}
+function rnd(n){return Math.floor(Math.random()*n)}
+/* Baraja que no repite hasta agotar todo, tambien entre partidas */
+function draw(k,n){k+=":"+n;var d=H.dk[k];if(!d||!d.length){d=[];for(var i=0;i<n;i++)d.push(i);U.shuffle(d);H.dk[k]=d}return d.pop()}
+function from(obj,keys,tag){var tot=keys.reduce(function(a,k){return a+obj[k].length},0),x=rnd(tot),i=0;while(x>=obj[keys[i]].length)x-=obj[keys[i++]].length;var k=keys[i];return{c:k,w:obj[k][draw(tag+k,obj[k].length)]}}
+function me(){return H.players[H.t%H.players.length]}
+function go(s){H.scr=s;lock=Date.now()+350;save();render();window.scrollTo(0,0)}
+
+/* ---- piezas ---- */
+function bar(t){return'<div class="bar"><button data-a="home">‹ Juegos</button><span>'+t+"</span></div>"}
+function btn(a,t,alt){return'<button class="b'+(alt?" alt":"")+'" data-a="'+a+'">'+t+"</button>"}
+function link(a,t){return'<button class="link" data-a="'+a+'">'+t+"</button>"}
+function foot(x){return'<div class="foot">'+x+"</div>"}
+function opts(k,list,multi){return'<div class="chips">'+list.map(function(o){var v=o[0],on=multi?H.c[k].indexOf(v)>=0:H.c[k]===v;return'<button data-a="'+(multi?"tog":"set")+'" data-k="'+k+'" data-v="'+esc(JSON.stringify(v))+'" aria-pressed="'+on+'">'+esc(o[1])+"</button>"}).join("")+"</div>"}
+function field(t,x,sub){return'<div class="block"><b>'+t+"</b>"+(sub?'<div class="small">'+sub+"</div>":"")+x+"</div>"}
+function same(l){return l.map(function(x){return[x,x]})}
+function who(){return'<div class="block"><b>Jugadores</b><div class="small">'+(H.players.length?H.players.map(esc).join(", "):"Todavía no hay nadie")+'</div><button class="link" data-a="editp">'+(H.players.length?"Cambiar":"Añadir")+" jugadores</button></div>"}
+function setup(title,how,fields,a,label){return bar("")+"<h1>"+title+'</h1><p class="lead">'+how+'</p><div class="card">'+fields+"</div>"+foot(btn(a,label||"Jugar"))}
+function points(){var o=H.players.map(function(n,i){return[n,H.pts[i]||0]}).sort(function(a,b){return b[1]-a[1]});return'<div class="card"><table><thead><tr><th>Jugador</th><th style="text-align:right">Puntos</th></tr></thead><tbody>'+o.map(function(x){return"<tr><td>"+esc(x[0])+'</td><td style="text-align:right">'+x[1]+"</td></tr>"}).join("")+"</tbody></table></div>"}
+function pass(sub,n,txt,b,extra){return'<div class="grow"><p class="lead">'+sub+"</p><h1>"+esc(n)+'</h1><p class="lead">'+txt+"</p></div>"+foot(b+(extra||""))}
+function big(x){return'<div id="box"><div id="word">'+x+"</div></div>"}
+function clock(){return'<div id="clock" role="timer"></div>'}
+function need(n,scr){if(H.players.length>=n)return true;H.next=scr;H.msg="Para este juego hacen falta al menos "+n+" jugadores.";H.edit=H.players.slice();while(H.edit.length<n)H.edit.push("");go("players");return false}
+function begin(n,scr){U.unlockAudio();if(!need(n,scr))return false;H.t=0;H.pts=H.players.map(function(){return 0});return true}
+
+var I={ /* dibujos de la portada */
+tu:'<path d="M14 6h36M14 58h36" stroke-width="6"/><path d="M19 6c0 16 10 18 10 26S19 42 19 58h26c0-16-10-18-10-26S45 22 45 6z" fill="#fff"/><path d="M23 54c2-9 7-9 9-14 2 5 7 5 9 14z" fill="#1B1530"/>',
+prob:'<circle cx="32" cy="32" r="10" fill="#fff"/><path d="M32 3v11m-5-5 5 6 5-6M32 61V50m-5 5 5-6 5 6M3 32h11m-5-5 6 5-6 5M61 32H50m5-5-6 5 6 5"/>',
+imp:'<circle cx="32" cy="34" r="24" fill="#fff"/><path d="M8 27h48v11c-9 4-16 3-24-3-8 6-15 7-24 3z" fill="#1B1530"/><circle cx="21" cy="32" r="3" fill="#fff" stroke="none"/><circle cx="43" cy="32" r="3" fill="#fff" stroke="none"/><path d="M26 48h12"/>',
+esc:'<path d="M5 40h54M8 33v14M20 35v10M32 35v10M56 33v14"/><circle cx="43" cy="40" r="10" fill="#fff"/><path d="M43 24V10m-6 8 6 7 6-7"/>',
+who:'<circle cx="32" cy="40" r="20" fill="#fff"/><rect x="12" y="7" width="40" height="24" rx="5" fill="#1B1530"/><path d="M28 16c0-6 9-5 8 0-1 3-4 2-4 5m0 5v.2" stroke="#fff" stroke-width="3.5"/><path d="M25 42v1m14-1v1M25 51c4 4 10 4 14 0"/>',
+five:'<circle cx="32" cy="37" r="22" fill="#fff"/><path d="M26 5h12M32 5v9M49 17l4-4"/><path d="M39 27H28l-1 9c5-3 12-1 12 5s-8 8-13 4" stroke-width="5"/>',
+pic:'<path d="M8 20l19-6 5 30-14 5z" fill="#fff"/><path d="M56 20l-19-6-5 30 14 5z" fill="#fff"/><path d="M11 32l18-6 3 18-14 5zM53 32l-18-6-3 18 14 5z" fill="#1B1530"/><path d="M32 2v6M22 4l2 5M42 4l-2 5"/>'};
+var GAMES=[["tu","Time’s Up","Tabú, mímica, password y estatuas"],["prob","¿Quién es más probable…?","Señalad a la vez"],["imp","El impostor","Uno no sabe la palabra"],["esc","Del 1 al 10","Ponle nivel a una marca"],["who","¿Quién soy?","Móvil en la frente"],["five","5 segundos","Di tres cosas, ¡ya!"],["pic","Piccolo","Amigos o pareja"]];
+
+var V={
+home:function(){return'<h1>Juegos de fiesta</h1><div class="tiles">'+GAMES.map(function(g){return'<button class="tile" data-a="open" data-v="'+g[0]+'" data-c="'+g[0]+'"><svg viewBox="0 0 64 64" aria-hidden="true">'+I[g[0]]+"</svg><span><b>"+g[1]+"</b><small>"+g[2]+"</small></span></button>"}).join("")+'</div><button class="card people" data-a="editp"><span><b>'+(H.players.length?U.plural(H.players.length,"jugador","jugadores"):"¿Quién juega?")+"</b><small>"+(H.players.length?H.players.map(esc).join(", "):"Escribe los nombres una vez y valen para todos los juegos")+'</small></span><span class="go">'+(H.players.length?"Cambiar":"Añadir")+"</span></button>"},
+players:function(){return bar("")+"<h2>¿Quién juega?</h2>"+(H.msg?"<p>"+H.msg+"</p>":"")+'<div class="card">'+H.edit.map(function(n,i){return'<div class="pl"><input data-f="p" data-i="'+i+'" value="'+esc(n)+'" placeholder="Jugador '+(i+1)+'" aria-label="Jugador '+(i+1)+'" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next"><button data-a="delp" data-i="'+i+'" aria-label="Quitar jugador '+(i+1)+'">✕</button></div>'}).join("")+(H.edit.length<20?link("addp","Añadir jugador"):"")+'</div><div class="err" role="alert"></div>'+foot(btn("savep","Guardar"))},
+
+probSetup:function(){return setup("¿Quién es más probable…?","Leed la frase, contad hasta tres y señalad todos a la vez.",field("Frases",opts("probL",[["n","Normales"],["a","Absurdas"],["p","Picantes"]],1),"Las absurdas se inventan solas"),"probGo")},
+prob:function(){return bar("")+'<p class="lead">¿Quién es más probable que…</p>'+big(esc(H.q)+"?")+foot(btn("probGo","Siguiente"))},
+
+impSetup:function(){var m=Math.max(1,Math.floor((H.players.length-1)/2));if(H.c.impN>m)H.c.impN=m;var l=[];for(var i=1;i<=Math.min(m,4);i++)l.push([i,String(i)]);
+ return setup("El impostor","Todos ven la misma palabra, menos el impostor. Cada uno da una pista y después votáis.",who()+(m>1?field("Impostores",opts("impN",l)):"")+field("Pista para el impostor",opts("impHint",[[1,"Ve la categoría"],[0,"No ve nada"]]))+field("Categorías",opts("impC",same(Object.keys(IMP)),1)),"impGo")},
+impPass:function(){return bar("")+pass("Pasa el móvil a",H.players[H.imp.i],"Mira tu palabra sin que nadie la vea.",btn("impSee","Ver mi palabra"))},
+impSee:function(){var b=H.imp.bad.indexOf(H.imp.i)>=0;return'<div class="grow"><p class="lead">'+esc(H.players[H.imp.i])+", "+(b?"eres":"tu palabra es")+"</p><h1>"+(b?"El impostor":esc(H.imp.w))+'</h1><p class="lead">'+(b?(H.c.impHint?"Categoría: "+H.imp.c+". ":"")+"Disimula.":"Categoría: "+H.imp.c+".")+"</p></div>"+foot(btn("impHide","Ocultar"))},
+impTalk:function(){return bar("")+pass("Empieza",H.players[H.imp.first],"Por turnos, cada uno dice una pista corta. Dad una o dos vueltas y señalad a la vez a quien creáis que miente.",btn("impShow","Descubrir "+(H.imp.bad.length>1?"a los impostores":"al impostor")))},
+impEnd:function(){return bar("")+'<div class="grow"><p class="lead">'+(H.imp.bad.length>1?"Los impostores eran":"El impostor era")+"</p>"+H.imp.bad.map(function(i){return"<h1>"+esc(H.players[i])+"</h1>"}).join("")+'<p class="lead">La palabra era <b>'+esc(H.imp.w)+"</b>. Si le habéis pillado, tiene una última oportunidad: que adivine la palabra.</p></div>"+foot(btn("impGo","Otra ronda")+link("cfg","Cambiar opciones"))},
+
+escSetup:function(){return setup("Del 1 al "+H.c.escMax,"Te sale un número secreto y una categoría. Di una marca que encaje con ese nivel y los demás adivinan el número.",who()+field("Números",opts("escMax",[[10,"Del 1 al 10"],[100,"Del 1 al 100"]]))+field("Categorías",opts("escC",same(ESC.map(function(x){return x[0]}).concat(H.c.own)),1)+'<div class="pl"><input id="own" maxlength="40" placeholder="Añade la tuya" aria-label="Añade tu categoría" autocomplete="off" enterkeyhint="done"><button data-a="ownAdd" aria-label="Añadir categoría">+</button></div>'),"escGo")},
+escPass:function(){return bar("")+pass("Pasa el móvil a",me(),"Te va a salir un número secreto.",btn("escSee","Ver mi número"))},
+escSee:function(){var e=H.e;return'<div class="grow"><p class="lead">Tu número es</p><div class="num">'+e.n+"</div><h2>"+esc(e.c[0])+'</h2><p class="lead">1 = '+esc(e.c[1])+", "+H.c.escMax+" = "+esc(e.c[2])+".</p><p>Di en voz alta un ejemplo que se merezca un "+e.n+". No digas el número.</p></div>"+foot(btn("escHide","Ya lo he dicho")+link("escOther","Otra categoría"))},
+escGuess:function(){var e=H.e;return bar("")+'<div class="grow"><p class="lead">'+esc(e.c[0])+" de "+esc(me())+'</p><h2>¿Qué número tiene?</h2><div class="num" id="gv">'+e.g+'</div><input type="range" id="g" data-f="g" min="1" max="'+H.c.escMax+'" value="'+e.g+'" aria-label="Vuestra respuesta"><div class="ends"><span>1 · '+esc(e.c[1])+"</span><span>"+esc(e.c[2])+" · "+H.c.escMax+"</span></div></div>"+foot(btn("escShow","Descubrir"))},
+escRes:function(){var e=H.e;return bar("")+'<div><p class="lead">Era un</p><div class="num">'+e.n+'</div><p class="lead">Habéis dicho '+e.g+". "+["¡Ni cerca!","Por los pelos: +1 para ","¡Casi! +2 para ","¡Clavado! +3 para "][e.p]+(e.p?esc(me())+".":"")+"</p></div>"+points()+foot(btn("escNext","Siguiente persona"))},
+
+whoSetup:function(){return setup("¿Quién soy?","Ponte el móvil en la frente con la pantalla hacia los demás. Te dan pistas y tú adivinas.",who()+field("Tiempo por turno",opts("whoT",[[30,"30 s"],[60,"60 s"],[90,"90 s"]]))+field("Categorías",opts("whoC",same(Object.keys(WHO)),1)),"whoGo")},
+whoReady:function(){return bar("")+pass("Le toca a",me(),"Al empezar tienes 3 segundos para ponerte el móvil en la frente. Pulsa abajo a la derecha si aciertas y a la izquierda para pasar.",btn("whoStart","Empezar"),link("board","Ver puntos"))},
+whoCount:function(){return'<div class="grow" style="text-align:center"><h2>A la frente</h2></div>'+clock()+'<div class="grow"></div>'},
+whoPlay:function(){return clock()+big(esc(H.w))+foot('<div class="duo tall">'+btn("whoSkip","Pasar",1)+btn("whoHit","Acertada")+"</div>")},
+whoSum:function(){var ok=H.log.filter(function(x){return x[1]}).length;return bar("")+"<h2>"+esc(me())+": "+U.plural(ok,"acertada","acertadas")+"</h2>"+(H.log.length?'<div class="card">'+H.log.map(function(x){return'<div class="w'+(x[1]?"":" no")+'"><span>'+esc(x[0])+"</span><span>"+(x[1]?"✓ Acertada":"Pasada")+"</span></div>"}).join("")+"</div>":"")+foot(btn("whoNext","Siguiente persona"))},
+board:function(){return bar("")+"<h2>Puntos</h2>"+points()+foot(btn("boardBack","Volver"))},
+
+fiveSetup:function(){return setup("5 segundos","Tienes que decir tres cosas antes de que suene la alarma.",who()+field("Segundos",opts("fiveT",[[5,"5 s"],[7,"7 s"],[10,"10 s"]])),"fiveGo")},
+fiveReady:function(){return bar("")+pass("Le toca a",me(),"Dale el móvil a quien tengas al lado: te leerá el reto.",btn("fiveSee","Ver el reto"),link("board","Ver puntos"))},
+fiveCard:function(){return bar("")+'<p class="lead">'+esc(me())+", di tres</p>"+big(esc(H.w))+foot(btn("fiveStart","¡Tiempo!")+link("fiveSee","Cambiar reto"))},
+fivePlay:function(){return clock()+big(esc(H.w))+foot(btn("fiveYes","¡Conseguido!"))},
+fiveJudge:function(){return'<div class="grow"><h1>¡Tiempo!</h1><p class="lead">¿Ha dicho '+esc(me())+" tres "+esc(H.w)+"?</p></div>"+foot('<div class="duo">'+btn("fiveNo","No",1)+btn("fiveYes","Sí")+"</div>")},
+
+picSetup:function(){var am=H.c.picV==="amor";
+ return bar("")+"<h1>Piccolo</h1>"+(H.pic&&H.pic.v===H.c.picV&&H.pic.i<H.pic.l.length?'<div class="card stack"><b>Hay una partida a medias</b>'+btn("picBack","Continuar")+"</div>":"")+'<div class="card">'+field("Versión",opts("picV",[["amigos","Amigos"],["amor","Pareja"]]))+
+ (am?'<div class="block"><b>Vosotros dos</b><input data-f="amorA" value="'+esc(H.c.amorA)+'" placeholder="Nombre" aria-label="Primer nombre" maxlength="16" autocomplete="off"><input data-f="amorB" value="'+esc(H.c.amorB)+'" placeholder="Nombre" aria-label="Segundo nombre" maxlength="16" autocomplete="off"></div>'+field("Intensidad",opts("amorL",[[0,"Conoceros"],[1,"Romántica"],[2,"Picante"]],1),"Va subiendo poco a poco"):
+ who()+field("Se juega con",opts("picP",[["tragos","Tragos"],["puntos","Puntos"]]))+field("Equipos",opts("picT",[[0,"Cada uno por su cuenta"],[1,"Dos equipos"]])))+
+ field("Cartas",opts("picN",[[20,"20"],[30,"30"],[50,"50"]]))+'</div><div class="err" role="alert"></div>'+foot(btn("picGo",!am&&H.c.picT?"Hacer equipos":"Jugar"))},
+picTeams:function(){return bar("")+"<h2>Equipos</h2><p>Toca un nombre para cambiarlo de equipo.</p>"+[0,1].map(function(t){return'<div class="card"><b>Equipo '+(t?"azul":"rojo")+'</b><div class="chips">'+H.players.map(function(n,i){return H.team[i]===t?'<button data-a="swap" data-i="'+i+'">'+esc(n)+"</button>":""}).join("")+"</div></div>"}).join("")+'<div class="err" role="alert"></div>'+foot(btn("picDeal","Jugar")+btn("picMix","Mezclar",1))},
+pic:function(){var p=H.pic,c=p.l[p.i];return bar((p.i+1)+" de "+p.l.length)+'<p class="lead">'+c.k+"</p>"+big(c.t)+
+ foot((p.teams?'<div class="duo sm">'+[0,1].map(function(t){return'<button class="b alt" data-a="tp" data-i="'+t+'">'+(t?"Azul":"Rojo")+" "+p.s[t]+" · +1</button>"}).join("")+"</div>":"")+btn("picNext","Siguiente")+'<div class="duo sm">'+(p.i?link("picPrev","Anterior"):"<span></span>")+(p.v==="amigos"&&(p.teams||p.pts)?link("picScore","Marcador"):"<span></span>")+"</div>")},
+picScore:function(){var p=H.pic,n=p.teams?["Equipo rojo","Equipo azul"]:p.names;return bar("")+'<h2>Marcador</h2><div class="card">'+n.map(function(x,i){return'<div class="row"><b>'+esc(x)+'</b><div class="step"><button data-a="sc" data-i="'+i+'" data-v="-1" aria-label="Quitar un punto">−</button><output>'+p.s[i]+'</output><button data-a="sc" data-i="'+i+'" data-v="1" aria-label="Sumar un punto">+</button></div></div>'}).join("")+"</div>"+foot(btn(p.i<p.l.length?"picBack":"picEnd","Volver"))},
+picEnd:function(){var p=H.pic,n=p.teams?["Equipo rojo","Equipo azul"]:p.names,t="Se acabó la partida",sub="";
+ if(p.teams||p.pts){var m=Math.max.apply(null,p.s),w=n.filter(function(x,i){return p.s[i]===m});sub=w.length>1?"Empate a "+m+" entre "+w.map(esc).join(" y "):"Gana, con "+U.plural(m,"punto","puntos")+", "+esc(w[0])}
+ else if(p.v==="amor")sub="Ahora, sin cartas.";else sub="Un vaso de agua para todos y otra ronda.";
+ return bar("")+'<div class="grow"><h1>'+t+'</h1><p class="lead">'+sub+"</p></div>"+foot((p.teams||p.pts?btn("picScore","Ver marcador",1):"")+btn("open2","Jugar otra vez"))}
+};
+var COL=function(s){if(s==="home"||s==="players"||s==="board")return"";if(/^pic/.test(s))return(s==="picSetup"?H.c.picV:H.pic&&H.pic.v||"amigos")==="amor"&&s!=="picTeams"?"amor":"pic";return(s.match(/^(prob|imp|esc|who|five)/)||[""])[0]};
+
+function render(){
+ clearInterval(tick);tick=null;armed=false;
+ if(H.scr==="tu"){root.hidden=true;root.innerHTML="";document.body.dataset.g="";document.body.className="";U.open(H.players);return}
+ if(!V[H.scr])H.scr="home";
+ root.hidden=false;
+ var timed=/^(whoPlay|fivePlay|whoCount)$/.test(H.scr);
+ document.body.dataset.g=COL(H.scr);document.body.className=timed?"playing":"";fill.hidden=!timed;
+ root.innerHTML=V[H.scr]();
+ root.classList.toggle("fixed",!!document.getElementById("box"));
+ document.querySelector("meta[name=theme-color]").content=getComputedStyle(document.body).backgroundColor;
+ fitIt();
+}
+function fitIt(){if(document.getElementById("box"))U.fit({who:84,fivePlay:56}[H.scr]||(H.scr==="whoPlay"?96:54))}
+/* ---- reloj ---- */
+function timer(sec,end){left=span=sec;onEnd=end;run()}
+function run(){clearInterval(tick);var dl=Date.now()+left*1000,last=99;function up(){left=Math.max(0,(dl-Date.now())/1000);var c=Math.ceil(left),k=document.getElementById("clock");if(k)k.textContent=c;fill.style.transform="scaleY("+left/span+")";if(c<=3&&c>0&&c<last){last=c;U.beep(660,.09)}if(left<=0){clearInterval(tick);tick=null;onEnd()}}tick=setInterval(up,100);up()}
+document.addEventListener("visibilitychange",function(){if(root.hidden||!onEnd||!/^(whoPlay|fivePlay|whoCount)$/.test(H.scr))return;if(document.hidden){clearInterval(tick);tick=null}else if(!tick&&left>0)run()});
+window.addEventListener("resize",function(){if(!root.hidden)fitIt()});
+
+/* ---- Piccolo ---- */
+function unit(m,sign,n){var b=H.c.picP==="tragos",u=" "+n+(b?(n==1?" trago":" tragos"):(n==1?" punto":" puntos"));if(sign==="#")return u.trim();return(sign==="-"?(b?"bebe":"pierde"):sign==="="?(b?"beben":"pierden"):(b?"reparte":"gana"))+u}
+function tag(n){return'<span class="nm">'+esc(n)+"</span>"}
+function deal(){
+ var KIND={R:"Reto",P:"Pregunta",V:"Votación",N:"Norma nueva",D:"Duelo",T:"Todos",E:"Equipos"},tm=H.c.picT,l=[],use=H.players.map(function(){return 0}),ends=[],set=AMIGOS.filter(function(x){return tm||x[0]!=="E"}),N=H.c.picN;
+ function person(not,side){var o=[];H.players.forEach(function(n,i){if(i!==not&&(side===undefined||H.team[i]===side))o.push(i)});var m=Math.min.apply(null,o.map(function(i){return use[i]}));o=o.filter(function(i){return use[i]===m});var r=o[rnd(o.length)];use[r]++;return r}
+ while(l.length<N){
+  var due=ends.findIndex(function(e){return e.at<=l.length});
+  if(due>=0){var e=ends.splice(due,1)[0];l.push({k:"Fin de una norma",t:"Se acabó: "+e.t});continue}
+  var c=set[draw("am"+tm,set.length)],k=c[0],t=c.slice(2);
+  if(k==="N"&&(ends.length>1||N-l.length<7)){if(l.length&&Math.random()<.9)continue}
+  var a=-1,b=-1;if(/\{a\}|\{b\}/.test(t)){a=person();b=/\{b\}/.test(t)?person(a,tm?1-H.team[a]:undefined):-1}
+  t=t.replace(/([.:?!] )?\{([-=+#])(\d)\}/g,function(m,p,s,n){var u=unit(m,s,n);return(p||"")+(p&&p[0]!==":"?u.charAt(0).toUpperCase()+u.slice(1):u)}).replace(/\{a\}/g,function(){return tag(H.players[a])}).replace(/\{b\}/g,function(){return tag(H.players[b])});
+  if(k==="N")ends.push({at:l.length+5+rnd(4),t:t.replace(/ (Cada fallo|Quien lo toque)[^.]*\.$/,"")});
+  l.push({k:KIND[k],t:t});
+ }
+ H.pic={v:"amigos",i:0,l:l,teams:tm,pts:H.c.picP==="puntos",names:H.players.slice(),s:tm?[0,0]:H.players.map(function(){return 0})};go("pic");
+}
+function dealLove(){
+ var lv=H.c.amorL.slice().sort(),N=H.c.picN,l=[],flip=rnd(2),A=H.c.amorA.trim(),B=H.c.amorB.trim(),tot=lv.reduce(function(s,x){return s+AMOR[x].length},0);N=Math.min(N,tot);
+ lv.forEach(function(x,j){var n=j===lv.length-1?N-l.length:Math.round(N/lv.length),d=U.shuffle(AMOR[x].map(function(_,i){return i}));
+  for(var i=0;i<n&&i<d.length;i++){flip=1-flip;var t=AMOR[x][d[i]];l.push({k:["Conoceros","Romántica","Picante"][x],t:t.replace(/\{a\}/g,function(){return tag(flip?A:B)}).replace(/\{b\}/g,function(){return tag(flip?B:A)})})}});
+ H.pic={v:"amor",i:0,l:l,teams:0,pts:false,names:[A,B],s:[0,0]};go("pic");
+}
+function mix(){var o=U.shuffle(H.players.map(function(_,i){return i}));H.team=[];o.forEach(function(p,i){H.team[p]=i%2})}
+function error(m){var e=root.querySelector(".err");e.textContent=m;e.scrollIntoView({block:"center"})}
+function escNew(){var all=ESC.concat(H.c.own.map(function(x){return[x,"lo peor","lo mejor"]})).filter(function(x){return H.c.escC.indexOf(x[0])>=0});var c=all[rnd(all.length)];if(all.length>1&&H.e)while(c[0]===H.e.c[0])c=all[rnd(all.length)];return c}
+function next(s){H.t++;go(s)}
+function whoWord(){H.w=from(WHO,H.c.whoC,"w").w}
+
+var A={
+home:function(){go("home")},
+open:function(d){U.unlockAudio();if(d.v==="tu")return go("tu");
+ if(d.v==="pic"&&!H.c.amorA&&!H.c.amorB&&H.players.length===2){H.c.amorA=H.players[0];H.c.amorB=H.players[1]}go(d.v+"Setup")},
+open2:function(){go("picSetup")},cfg:function(){go("impSetup")},
+set:function(d){H.c[d.k]=JSON.parse(d.v);keep()},
+tog:function(d){var v=JSON.parse(d.v),l=H.c[d.k],i=l.indexOf(v);if(i<0)l.push(v);else if(l.length>1)l.splice(i,1);keep()},
+editp:function(){H.next=H.scr;H.msg="";H.edit=H.players.slice();while(H.edit.length<4)H.edit.push("");go("players")},
+addp:function(){H.edit.push("");keep();var l=root.querySelectorAll("input");l[l.length-1].focus()},
+delp:function(d){H.edit.splice(d.i,1);if(!H.edit.length)H.edit.push("");keep()},
+savep:function(){var l=H.edit.map(function(x){return x.trim()}).filter(Boolean),s={};
+ for(var i=0;i<l.length;i++){var k=l[i].toLowerCase();if(s[k])return error("Hay dos personas que se llaman "+l[i]+". Añade una inicial para distinguirlas.");s[k]=1}
+ H.players=l;H.msg="";go(H.next||"home")},
+probGo:function(){var l=H.c.probL,x=rnd(l.reduce(function(s,k){return s+(k==="n"?3:2)},0)),i=0;while((x-=(l[i]==="n"?3:2))>=0)i++;var k=l[i];
+ H.q=k==="a"?PROB.a1[draw("a1",PROB.a1.length)]+" "+PROB.a2[draw("a2",PROB.a2.length)]:PROB[k][draw("p"+k,PROB[k].length)];go("prob")},
+impGo:function(){if(!begin(3,"impSetup"))return;var n=H.players.length,x=from(IMP,H.c.impC,"i"),o=U.shuffle(H.players.map(function(_,i){return i}));
+ H.imp={w:x.w,c:x.c,bad:o.slice(0,Math.min(H.c.impN,Math.max(1,Math.floor((n-1)/2)))),i:0,first:rnd(n)};go("impPass")},
+impSee:function(){go("impSee")},impHide:function(){H.imp.i++;go(H.imp.i<H.players.length?"impPass":"impTalk")},impShow:function(){go("impEnd")},
+ownAdd:function(){var v=document.getElementById("own").value.trim();if(!v)return;if(H.c.own.concat(ESC.map(function(x){return x[0]})).indexOf(v)<0)H.c.own.push(v);if(H.c.escC.indexOf(v)<0)H.c.escC.push(v);keep()},
+escGo:function(){if(begin(2,"escSetup"))go("escPass")},
+escSee:function(){H.e={n:1+rnd(H.c.escMax),g:H.c.escMax/2,c:escNew()};go("escSee")},
+escOther:function(){H.e.c=escNew();go("escSee")},escHide:function(){go("escGuess")},
+escShow:function(){var e=H.e,d=Math.abs(e.n-e.g),q=H.c.escMax===10?[0,1,2]:[2,8,15];e.p=d<=q[0]?3:d<=q[1]?2:d<=q[2]?1:0;H.pts[H.t%H.players.length]+=e.p;go("escRes")},
+escNext:function(){next("escPass")},
+whoGo:function(){if(begin(2,"whoSetup"))go("whoReady")},
+whoStart:function(){U.unlockAudio();U.keepAwake();H.log=[];go("whoCount");timer(3,function(){U.beep(1050,.4);whoWord();go("whoPlay");timer(H.c.whoT,function(){U.alarm();H.log.push([H.w,0]);H.pts[H.t%H.players.length]+=H.log.filter(function(x){return x[1]}).length;go("whoSum");lock=Date.now()+900})})},
+whoHit:function(){wNext(1)},whoSkip:function(){wNext(0)},
+whoNext:function(){next("whoReady")},
+board:function(){H.back=H.scr;go("board")},boardBack:function(){go(H.back)},
+fiveGo:function(){if(begin(2,"fiveSetup"))go("fiveReady")},
+fiveSee:function(){H.w=FIVE[draw("five",FIVE.length)];go("fiveCard")},
+fiveStart:function(){U.unlockAudio();go("fivePlay");timer(H.c.fiveT,function(){U.alarm();go("fiveJudge")})},
+fiveYes:function(){H.pts[H.t%H.players.length]++;next("fiveReady")},fiveNo:function(){next("fiveReady")},
+picGo:function(){if(H.c.picV==="amor"){if(!H.c.amorA.trim()||!H.c.amorB.trim())return error("Escribe los dos nombres.");return dealLove()}
+ if(!need(3,"picSetup"))return;if(H.c.picT){mix();go("picTeams")}else deal()},
+picMix:function(){mix();keep()},swap:function(d){H.team[d.i]=1-H.team[d.i];keep()},
+picDeal:function(){if(H.team.indexOf(0)<0||H.team.indexOf(1)<0)return error("Cada equipo necesita al menos una persona.");deal()},
+picBack:function(){go("pic")},picEnd:function(){go("picEnd")},picNext:function(){H.pic.i++;go(H.pic.i<H.pic.l.length?"pic":"picEnd")},picPrev:function(){H.pic.i--;go("pic")},
+picScore:function(){go("picScore")},tp:function(d){H.pic.s[d.i]++;keep()},sc:function(d){H.pic.s[d.i]+=+d.v;keep()}
+};
+function wNext(ok){H.log.push([H.w,ok]);whoWord();lock=Date.now()+350;var w=document.getElementById("word");w.style.overflowWrap="";w.textContent=H.w;w.className="";void w.offsetWidth;w.className="in";fitIt();save();if(ok)U.beep(1200,.08)}
+function keep(){save();var y=window.scrollY;render();window.scrollTo(0,y)}
+root.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(!b||Date.now()<lock)return;A[b.dataset.a](b.dataset,b)});
+root.addEventListener("input",function(e){var f=e.target.dataset.f,v=e.target.value;if(f==="p")H.edit[e.target.dataset.i]=v;else if(f==="g"){H.e.g=+v;document.getElementById("gv").textContent=v}else if(f)H.c[f]=v;save()});
+root.addEventListener("keydown",function(e){if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;e.preventDefault();if(e.target.id==="own")return A.ownAdd();var l=[].slice.call(root.querySelectorAll("input")),n=l[l.indexOf(e.target)+1];if(n)n.focus();else if(e.target.dataset.f==="p"&&e.target.value.trim()&&l.length<20)A.addp();else e.target.blur()});
+window.HUB={back:function(){go("home")},names:function(n){if(!H.players.length){H.players=n.slice();save()}}};
+/* al recargar, las pantallas secretas o con reloj vuelven a su paso anterior */
+H.scr={impSee:"impPass",escSee:"escPass",whoCount:"whoReady",whoPlay:"whoReady",fivePlay:"fiveCard",fiveJudge:"fiveJudge"}[H.scr]||H.scr;
+render();
+})();
+</script>
+</body>
+</html>
